@@ -142,19 +142,34 @@ router.post("/callback", (req, res) => {
   const data = req.body;
   console.log("[PayHero Callback] →", JSON.stringify(data, null, 2));
 
-  // PayHero sends status: "SUCCESS" or "FAILED"
-  const extRef = data.external_reference || data.ExternalReference || data.MerchantRequestID;
-  const status = data.status || data.Status || data.ResultCode;
+  // PayHero wraps the real payload inside data.response
+  // Top-level data.status is a boolean (true/false), NOT the payment status
+  const payload = data.response || data;
+
+  const extRef = payload.ExternalReference
+               || payload.external_reference
+               || payload.MerchantRequestID
+               || data.ExternalReference
+               || data.external_reference;
+
+  const resultCode = payload.ResultCode;
+  const statusStr  = (payload.Status || payload.status || "").toString().toLowerCase();
+
+  // Success when ResultCode === 0  OR  Status === "Success"
+  const isSuccess = resultCode === 0 || resultCode === "0"
+                 || statusStr === "success";
+
+  console.log(`[PayHero] extRef=${extRef} resultCode=${resultCode} status=${statusStr} isSuccess=${isSuccess}`);
 
   if (extRef) {
     for (const [sid, rec] of Object.entries(store)) {
       if (rec.ref === extRef) {
-        if (status === "SUCCESS" || status === "0" || status === 0) {
+        if (isSuccess) {
           store[sid].status = "success";
           console.log(`[PayHero] ✅ Payment SUCCESS for session: ${sid}`);
         } else {
           store[sid].status = "failed";
-          console.log(`[PayHero] ❌ Payment FAILED for session: ${sid}, status: ${status}`);
+          console.log(`[PayHero] ❌ Payment FAILED for session: ${sid}`);
         }
         break;
       }
