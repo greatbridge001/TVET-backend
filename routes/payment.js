@@ -11,7 +11,7 @@ const store = {};
 
 // ── Config ────────────────────────────────────────────────────
 const PAYHERO_URL    = "https://backend.payhero.co.ke/api/v2/payments";
-const PAYMENT_AMOUNT = 1; // KES 1
+const PAYMENT_AMOUNT = 100; // KES 100
 
 function basicAuth() {
   const u = process.env.PAYHERO_USERNAME;
